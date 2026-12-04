@@ -1,0 +1,94 @@
+name: Self-signed host and plugin
+
+# Builds a matching pair of debug APKs on one runner - the AutoJs6 host and this
+# MCP Server plugin - so both are signed with the same debug key. The plugin only
+# binds to a host that carries the same signer set, so the pair must come from one
+# build (see host/HostCallerVerifier.kt and org.autojs.permission.PLUGIN).
+#
+# This is a device-validation helper: install both APKs to exercise plugin commits
+# that have no signed official release. It is not part of the release pipeline.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-pair:
+    name: Host + plugin debug APKs (same signer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      HOST_REPO: https://github.com/SuperMonster003/AutoJs6.git
+      # The tag of the host the official 6.8.0 release was cut from (versionCode 6640,
+      # well above the plugin's REQUIRED_HOST_VERSION 5298).
+      HOST_REF: v6.8.0
+
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@v7
+        with:
+          path: plugin
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install host SDK packages (NDK 28.2.13676358 and CMake 3.22.1)
+        run: |
+          set -euo pipefail
+          SDKMANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "ndk;28.2.13676358" "cmake;3.22.1"
+          "$SDKMANAGER" "platforms;android-37" "build-tools;37.0.0" || true
+
+      - name: Clone the AutoJs6 host at ${HOST_REF}
+        run: git clone --depth 1 --branch "${HOST_REF}" "${HOST_REPO}" host
+
+      - name: Build the host (debug)
+        working-directory: host
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleAppDebug --no-daemon --console=plain --stacktrace
+
+      # Runs after the host so the very first Gradle invocation creates ~/.android/debug.keystore;
+      # every later build then reuses that one key, so the plugin matches the host.
+      - name: Build the plugin (debug)
+        working-directory: plugin
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --console=plain --stacktrace
+
+      - name: Verify the host and the plugin share one signer
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f | sort | tail -n1)"
+          host_apk="$(find host/app/build/outputs/apk/app/debug -name '*.apk' ! -name '*androidTest*' | head -n1)"
+          plugin_apk="$(find plugin/app/build/outputs/apk/debug -name '*.apk' ! -name '*androidTest*' | head -n1)"
+          echo "host:   ${host_apk}"
+          echo "plugin: ${plugin_apk}"
+          "$APKSIGNER" verify --print-certs "${host_apk}" | tee /tmp/host-certs.txt
+          "$APKSIGNER" verify --print-certs "${plugin_apk}" | tee /tmp/plugin-certs.txt
+          host_sha="$(grep -m1 'certificate SHA-256 digest' /tmp/host-certs.txt | awk '{print $NF}' | tr 'A-F' 'a-f')"
+          plugin_sha="$(grep -m1 'certificate SHA-256 digest' /tmp/plugin-certs.txt | awk '{print $NF}' | tr 'A-F' 'a-f')"
+          echo "host signer:   ${host_sha}"
+          echo "plugin signer: ${plugin_sha}"
+          if [ -z "${host_sha}" ] || [ "${host_sha}" != "${plugin_sha}" ]; then
+            echo "::error::The host and the plugin are not signed by the same key"
+            exit 1
+          fi
+          echo "OK: both APKs share signer ${host_sha}"
+
+      - name: Upload the host and plugin APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: host-and-plugin-debug-apks
+          path: |
+            host/app/build/outputs/apk/app/debug/*.apk
+            plugin/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
