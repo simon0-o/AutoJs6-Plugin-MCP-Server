@@ -60,6 +60,12 @@
     <string name="settings_dangerous_group">启用 %1$s? 已配对客户端将能够在此设备上执行这些操作.</string>
     <string name="settings_developer">开发者模式</string>
     <string name="settings_developer_warning">启用 MCP Inspector 的本机浏览器访问, 并允许 adb 诊断读取令牌? 仍需鉴权和配对. 监听器重启后生效.</string>
+    <string name="settings_extra_hosts">额外允许的主机名</string>
+    <string name="settings_extra_hosts_hint">输入主机名或 IP 地址 (例如 phone.tailnet.ts.net, phone.local 或 100.64.x.x), 用逗号或换行分隔, 最多 8 个. 留空表示不添加.</string>
+    <string name="settings_extra_hosts_invalid">主机名无效: %1$s</string>
+    <string name="settings_extra_hosts_none">额外允许的主机名: 无</string>
+    <string name="settings_extra_hosts_too_many">最多只能添加 %1$d 个主机名.</string>
+    <string name="settings_extra_hosts_value">额外允许的主机名: %1$s</string>
     <string name="settings_failed">启动失败. 请检查端口和网络.</string>
     <string name="settings_generic_hint">在支持 mcpServers JSON 和 Authorization 请求头的客户端中使用此 HTTP 服务器条目.</string>
     <string name="settings_group_barcode">条码识别 (Barcode 插件)</string>
@@ -87,6 +93,7 @@
     <string name="settings_lan_addresses">当前局域网地址:\n%1$s</string>
     <string name="settings_lan_hint">客户端需与手机处于同一网络; 访客网络与 AP 隔离会阻止连接. 连接超时时请检查路由器和电脑防火墙.</string>
     <string name="settings_lan_no_address">尚无局域网地址. 请将手机连接到 Wi-Fi.</string>
+    <string name="settings_lan_no_address_virtual">尚无局域网或虚拟局域网地址. 请连接 Wi-Fi 或虚拟局域网.</string>
     <string name="settings_lan_reminder">监听局域网期间每日提醒</string>
     <string name="settings_lan_warning">允许同一网络中的其他电脑通过 HTTP 访问服务器? 请使用可信网络. 连接仍需令牌和手机配对确认.</string>
     <string name="settings_loading">正在加载</string>
@@ -145,5 +152,7 @@
     <string name="settings_token_masked">已隐藏, 尾号 %1$s</string>
     <string name="settings_tools">工具权限</string>
     <string name="settings_tools_hint">关闭的分组将从客户端工具列表中隐藏. 所有操作仍受宿主权限限制.</string>
+    <string name="settings_virtual_lan">允许虚拟局域网 / VPN 地址</string>
+    <string name="settings_virtual_lan_warning">自动发现 VPN 和虚拟局域网接口上的私网及 CGNAT IPv4 地址 (例如 Tailscale 100.64.0.0/10, WireGuard 或 ZeroTier)? 蜂窝移动网络仍会被排除. 仍需令牌和手机配对确认.</string>
     <string name="settings_vscode_hint">在 VS Code 中执行 MCP: Open User Configuration, 将 inputs 条目与 autojs6 服务器合并到该 mcp.json (顶层键为 servers 而非 mcpServers). 首次启动服务器时 VS Code 会要求输入令牌, 令牌不写入文件; 可用 \"复制令牌\" 复制.</string>
 </resources>

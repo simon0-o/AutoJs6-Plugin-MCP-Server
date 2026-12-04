@@ -60,6 +60,12 @@
     <string name="settings_dangerous_group">%1$s 활성화? 페어링된 클라이언트가 이 기기에서 해당 작업을 수행할 수 있게 됩니다.</string>
     <string name="settings_developer">개발자 모드</string>
     <string name="settings_developer_warning">MCP Inspector의 로컬 브라우저 접근과 adb 진단 토큰 읽기를 허용할까요? 인증과 페어링은 계속 필요합니다. 리스너 재시작으로 적용됩니다.</string>
+    <string name="settings_extra_hosts">추가 허용 호스트</string>
+    <string name="settings_extra_hosts_hint">호스트 이름 또는 IP 주소(예: phone.tailnet.ts.net, phone.local 또는 100.64.x.x)를 쉼표나 줄바꿈으로 구분해 최대 8개 입력하세요. 비워 두면 해제됩니다.</string>
+    <string name="settings_extra_hosts_invalid">잘못된 호스트 이름: %1$s</string>
+    <string name="settings_extra_hosts_none">추가 허용 호스트: 없음</string>
+    <string name="settings_extra_hosts_too_many">최대 %1$d개까지 입력할 수 있습니다.</string>
+    <string name="settings_extra_hosts_value">추가 허용 호스트: %1$s</string>
     <string name="settings_failed">시작할 수 없습니다. 포트와 네트워크를 확인하세요.</string>
     <string name="settings_generic_hint">mcpServers JSON과 Authorization 헤더를 지원하는 클라이언트에서 이 HTTP 서버 항목을 사용하세요.</string>
     <string name="settings_group_barcode">바코드 인식 (Barcode 플러그인)</string>
@@ -87,6 +93,7 @@
     <string name="settings_lan_addresses">현재 로컬 네트워크 주소:\n%1$s</string>
     <string name="settings_lan_hint">클라이언트는 휴대전화와 같은 네트워크에 있어야 합니다. 게스트 네트워크와 AP 격리는 연결을 차단합니다. 연결 시간이 초과되면 라우터와 컴퓨터 방화벽을 확인하세요.</string>
     <string name="settings_lan_no_address">아직 로컬 네트워크 주소가 없습니다. 휴대전화를 Wi-Fi에 연결하세요.</string>
+    <string name="settings_lan_no_address_virtual">아직 로컬 또는 가상 네트워크 주소가 없습니다. Wi-Fi 또는 가상 LAN에 연결하세요.</string>
     <string name="settings_lan_reminder">로컬 네트워크 수신 중 매일 알림</string>
     <string name="settings_lan_warning">같은 네트워크의 다른 컴퓨터에서 HTTP로 서버에 접근하도록 허용할까요? 신뢰할 수 있는 네트워크를 사용하세요. 토큰과 휴대전화 페어링은 계속 필요합니다.</string>
     <string name="settings_loading">불러오는 중</string>
@@ -145,5 +152,7 @@
     <string name="settings_token_masked">숨김, 끝자리 %1$s</string>
     <string name="settings_tools">도구 권한</string>
     <string name="settings_tools_hint">비활성화한 그룹은 클라이언트 도구 목록에서 숨겨집니다. 모든 작업에는 호스트 권한이 적용됩니다.</string>
+    <string name="settings_virtual_lan">가상 LAN / VPN 주소 허용</string>
+    <string name="settings_virtual_lan_warning">VPN 및 가상 LAN 인터페이스의 사설 및 CGNAT IPv4 주소(예: Tailscale 100.64.0.0/10, WireGuard 또는 ZeroTier)를 검색할까요? 모바일 데이터는 제외됩니다. 토큰과 기기 페어링은 계속 필요합니다.</string>
     <string name="settings_vscode_hint">VS Code에서 MCP: Open User Configuration을 실행하고 inputs 항목과 autojs6 서버를 해당 mcp.json에 병합하세요 (최상위 키는 mcpServers가 아닌 servers). 서버를 처음 시작할 때 VS Code가 토큰 입력을 요청하며 파일에는 저장하지 않습니다. \"토큰 복사\"로 복사하세요.</string>
 </resources>

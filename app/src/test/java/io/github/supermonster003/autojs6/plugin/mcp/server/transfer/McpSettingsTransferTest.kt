@@ -56,7 +56,7 @@ class McpSettingsTransferTest {
         PairedClient(PairingGate.fingerprintOf(name, addressClass), name, "1.0", addressClass, 1_700_000_000_000L, lastSeenAt)
 
     private fun stored() = MemoryStorage(
-        config = ServerConfig(port = 9100, bindScope = BindScope.LAN, developerMode = true, extraAllowedHosts = listOf("pc.local", "build-box"), lanReminder = false, idleStopMinutes = 30),
+        config = ServerConfig(port = 9100, bindScope = BindScope.LAN, developerMode = true, extraAllowedHosts = listOf("pc.local", "build-box"), lanReminder = false, idleStopMinutes = 30, allowVirtualLan = true),
         tools = ToolPermissions(
             overrides = mapOf(ToolGroup.SHELL to true, ToolGroup.SCREEN to false),
             allowShellRoot = true,
@@ -87,8 +87,8 @@ class McpSettingsTransferTest {
         val exported = McpSettingsTransfer(stored()).exportSettings()
 
         assertEquals(McpSettingsTransfer.STORES.toSet(), exported.settings.keys().asSequence().toSet())
-        // server 6, tools 14 groups + 2 flags + 3 plugin switches, token 1, pairing 2.
-        assertEquals(6 + ToolGroup.entries.size + 2 + 3 + 1 + 2, exported.entries)
+        // server 7, tools 14 groups + 2 flags + 3 plugin switches, token 1, pairing 2.
+        assertEquals(7 + ToolGroup.entries.size + 2 + 3 + 1 + 2, exported.entries)
         assertTrue(exported.sensitive)
 
         val server = exported.settings.getJSONObject(McpSettingsTransfer.STORE_SERVER)
@@ -157,6 +157,7 @@ class McpSettingsTransferTest {
                     .put(ServerConfig.KEY_DEVELOPER_MODE, entry(Contract.TYPE_INT, 1))
                     .put(ServerConfig.KEY_EXTRA_ALLOWED_HOSTS, entry(Contract.TYPE_STRING, "pc.local,Bad Host"))
                     .put(ServerConfig.KEY_IDLE_STOP_MINUTES, entry(Contract.TYPE_INT, 2000))
+                    .put(ServerConfig.KEY_ALLOW_VIRTUAL_LAN, entry(Contract.TYPE_STRING, "yes"))
                     .put(ServerConfig.KEY_LAN_REMINDER, entry(Contract.TYPE_BOOL, false))
                     .put("future_key", entry(Contract.TYPE_BOOL, true)),
             )
@@ -177,8 +178,8 @@ class McpSettingsTransferTest {
 
         val outcome = McpSettingsTransfer(target).importSettings(document)
 
-        // future 2, a store that is not an object 1, server 6, tools 4, pairing 2.
-        assertEquals(15, outcome.skipped)
+        // future 2, a store that is not an object 1, server 7, tools 4, pairing 2.
+        assertEquals(16, outcome.skipped)
         assertEquals(3, outcome.written)
         assertEquals(ServerConfig(port = 9100, lanReminder = false), target.config)
         assertEquals(mapOf(ToolGroup.SHELL to true), target.tools?.overrides)
@@ -236,6 +237,9 @@ class McpSettingsTransferTest {
 
         val scope = outcomeOf(McpSettingsTransfer.STORE_SERVER, ServerConfig.KEY_BIND_SCOPE, entry(Contract.TYPE_STRING, "lan"))
         assertEquals(FollowUp.RESTART, scope.followUp(listening = true))
+
+        val virtualLan = outcomeOf(McpSettingsTransfer.STORE_SERVER, ServerConfig.KEY_ALLOW_VIRTUAL_LAN, entry(Contract.TYPE_BOOL, true))
+        assertEquals(FollowUp.RESTART, virtualLan.followUp(listening = true))
 
         val reminder = outcomeOf(McpSettingsTransfer.STORE_SERVER, ServerConfig.KEY_LAN_REMINDER, entry(Contract.TYPE_BOOL, false))
         assertTrue(reminder.serverChanged)

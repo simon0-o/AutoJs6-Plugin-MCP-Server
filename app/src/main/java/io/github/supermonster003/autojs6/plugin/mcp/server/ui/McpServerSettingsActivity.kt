@@ -87,6 +87,8 @@ class McpServerSettingsActivity : SettingsPageActivity() {
     private lateinit var lan: Switch
     private lateinit var lanAddressText: TextView
     private lateinit var lanHint: TextView
+    private lateinit var virtualLan: Switch
+    private lateinit var extraHostsButton: Button
     private lateinit var lanReminder: Switch
     private lateinit var developer: Switch
     private lateinit var rootShell: Switch
@@ -150,6 +152,12 @@ class McpServerSettingsActivity : SettingsPageActivity() {
             }
             lanAddressText = label("", box).apply { setTextIsSelectable(true); visibility = View.GONE }
             lanHint = label(getString(R.string.settings_lan_hint), box).apply { setTextColor(secondary); visibility = View.GONE }
+            virtualLan = toggle(R.string.settings_virtual_lan, box) { enabled ->
+                if (enabled) confirm(R.string.settings_virtual_lan, R.string.settings_virtual_lan_warning) {
+                    saveConfig { it.copy(allowVirtualLan = true) }
+                } else saveConfig { it.copy(allowVirtualLan = false) }
+            }
+            extraHostsButton = button(R.string.settings_extra_hosts_none, box, ::editExtraAllowedHosts)
             lanReminder = toggle(R.string.settings_lan_reminder, box) { enabled -> saveConfig { it.copy(lanReminder = enabled) } }
             label(getString(R.string.settings_network_hint), box).setTextColor(secondary)
         }
@@ -263,7 +271,9 @@ class McpServerSettingsActivity : SettingsPageActivity() {
                 action()
                 val config = configStore.load()
                 // While the listener is down the LAN addresses come from the interfaces directly.
-                val lanUrls = if (config.bindScope == BindScope.LAN) McpHttpServer.endpointUrls(config, LanAddressWatcher.currentAddresses()).drop(1) else emptyList()
+                val lanUrls = if (config.bindScope == BindScope.LAN) {
+                    McpHttpServer.endpointUrls(config, LanAddressWatcher.currentAddresses(this, includeVirtualLan = config.allowVirtualLan)).drop(1)
+                } else emptyList()
                 Snapshot(config, statuses.load(), groups.load(), clients.all(), tokens.tail(), lanUrls, BackgroundRestriction.isRestricted(this), pluginToolGroups.load())
             }
             main.post {
@@ -306,7 +316,18 @@ class McpServerSettingsActivity : SettingsPageActivity() {
             lanUrls = snapshot.lanUrls
             lanAddressText.visibility = if (lanOn) View.VISIBLE else View.GONE
             lanHint.visibility = lanAddressText.visibility
-            lanAddressText.text = if (lanUrls.isEmpty()) getString(R.string.settings_lan_no_address) else getString(R.string.settings_lan_addresses, lanUrls.joinToString("\n"))
+            lanAddressText.text = when {
+                lanUrls.isNotEmpty() -> getString(R.string.settings_lan_addresses, lanUrls.joinToString("\n"))
+                config.allowVirtualLan -> getString(R.string.settings_lan_no_address_virtual)
+                else -> getString(R.string.settings_lan_no_address)
+            }
+            virtualLan.isChecked = config.allowVirtualLan
+            virtualLan.isEnabled = lanOn
+            extraHostsButton.text = if (config.extraAllowedHosts.isEmpty()) {
+                getString(R.string.settings_extra_hosts_none)
+            } else {
+                getString(R.string.settings_extra_hosts_value, config.extraAllowedHosts.joinToString(", "))
+            }
             lanReminder.isChecked = config.lanReminder
             lanReminder.isEnabled = lanOn
             developer.isChecked = config.developerMode
@@ -382,6 +403,37 @@ class McpServerSettingsActivity : SettingsPageActivity() {
                     val port = input.text.toString().toIntOrNull()
                     if (port == null || port !in 1024..65535) input.error = getString(R.string.settings_port_hint)
                     else { saveConfig { it.copy(port = port) }; popup.dismiss() }
+                } }
+                popup.show()
+                applyDialogTheme(popup)
+            }
+    }
+
+    private fun editExtraAllowedHosts() {
+        if (!ready) return
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            minLines = 3
+            setText(config.extraAllowedHosts.joinToString("\n"))
+            setSelection(text.length)
+            contentDescription = getString(R.string.settings_extra_hosts)
+        }
+        val box = LinearLayout(this).apply { setPadding(dp(24), dp(8), dp(24), dp(8)); addView(input, LinearLayout.LayoutParams(-1, -2)) }
+        dialog = AlertDialog.Builder(this).setTitle(R.string.settings_extra_hosts).setMessage(R.string.settings_extra_hosts_hint).setView(box)
+            .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.settings_save, null).create().also { popup ->
+                popup.setOnShowListener { popup.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    when (val result = ServerConfig.parseExtraAllowedHosts(input.text.toString())) {
+                        is ServerConfig.ExtraHostsResult.Valid -> {
+                            saveConfig { it.copy(extraAllowedHosts = result.hosts) }
+                            popup.dismiss()
+                        }
+                        is ServerConfig.ExtraHostsResult.InvalidHost -> {
+                            input.error = getString(R.string.settings_extra_hosts_invalid, result.raw)
+                        }
+                        is ServerConfig.ExtraHostsResult.TooMany -> {
+                            input.error = getString(R.string.settings_extra_hosts_too_many, result.max)
+                        }
+                    }
                 } }
                 popup.show()
                 applyDialogTheme(popup)

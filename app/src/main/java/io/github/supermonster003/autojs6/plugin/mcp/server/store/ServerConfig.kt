@@ -24,7 +24,10 @@ enum class BindScope(val id: String, val bindAddress: String) {
  * and the host may override [port] and [bindScope] through `openServer` (P2.3).
  *
  * [extraAllowedHosts] are additional `Host` header names accepted in LAN mode, such as an mDNS
- * name; the current IPv4 addresses are added at runtime. [developerMode] lets the MCP Inspector's
+ * name or Tailscale MagicDNS host; the current IPv4 addresses are added at runtime.
+ * [allowVirtualLan] opts into discovering private/CGNAT IPv4 addresses on non-cellular virtual
+ * and VPN interfaces (such as Tailscale `100.64.0.0/10`, WireGuard, or ZeroTier) when
+ * [bindScope] is [BindScope.LAN]; it is off by default. [developerMode] lets the MCP Inspector's
  * browser page (a loopback origin) reach the endpoint through CORS; it is off by default.
  * [lanReminder] keeps the daily "still listening on the local network" notification (roadmap
  * P5.1); it only matters in LAN scope and never affects the listener itself. [idleStopMinutes]
@@ -39,6 +42,7 @@ data class ServerConfig(
     val extraAllowedHosts: List<String> = emptyList(),
     val lanReminder: Boolean = true,
     val idleStopMinutes: Int = 0,
+    val allowVirtualLan: Boolean = false,
 ) {
 
     val bindAddress: String
@@ -83,7 +87,14 @@ data class ServerConfig(
         KEY_EXTRA_ALLOWED_HOSTS to extraAllowedHosts.joinToString(","),
         KEY_LAN_REMINDER to lanReminder.toString(),
         KEY_IDLE_STOP_MINUTES to idleStopMinutes.toString(),
+        KEY_ALLOW_VIRTUAL_LAN to allowVirtualLan.toString(),
     )
+
+    sealed class ExtraHostsResult {
+        data class Valid(val hosts: List<String>) : ExtraHostsResult()
+        data class InvalidHost(val raw: String) : ExtraHostsResult()
+        data class TooMany(val max: Int, val count: Int) : ExtraHostsResult()
+    }
 
     companion object {
 
@@ -100,8 +111,17 @@ data class ServerConfig(
         const val KEY_EXTRA_ALLOWED_HOSTS = "extra_allowed_hosts"
         const val KEY_LAN_REMINDER = "lan_reminder"
         const val KEY_IDLE_STOP_MINUTES = "idle_stop_minutes"
+        const val KEY_ALLOW_VIRTUAL_LAN = "allow_virtual_lan"
 
-        val KEYS: List<String> = listOf(KEY_PORT, KEY_BIND_SCOPE, KEY_DEVELOPER_MODE, KEY_EXTRA_ALLOWED_HOSTS, KEY_LAN_REMINDER, KEY_IDLE_STOP_MINUTES)
+        val KEYS: List<String> = listOf(
+            KEY_PORT,
+            KEY_BIND_SCOPE,
+            KEY_DEVELOPER_MODE,
+            KEY_EXTRA_ALLOWED_HOSTS,
+            KEY_LAN_REMINDER,
+            KEY_IDLE_STOP_MINUTES,
+            KEY_ALLOW_VIRTUAL_LAN,
+        )
 
         fun isValidPort(port: Int): Boolean = port in MIN_PORT..MAX_PORT
 
@@ -110,6 +130,25 @@ data class ServerConfig(
          * it is not a DNS name, an IPv4 literal, or a bracketed IPv6 literal.
          */
         fun normalizeHost(host: String): String? = HostHeaders.hostnameOf(host)
+
+        /**
+         * Parses a comma- or newline-separated host list from the settings editor into normalized,
+         * deduplicated host names bounded by [MAX_EXTRA_ALLOWED_HOSTS].
+         */
+        fun parseExtraAllowedHosts(input: String): ExtraHostsResult {
+            val entries = input.split(',', '\n', '\r')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            val normalized = linkedSetOf<String>()
+            for (raw in entries) {
+                val host = normalizeHost(raw) ?: return ExtraHostsResult.InvalidHost(raw)
+                normalized.add(host)
+            }
+            if (normalized.size > MAX_EXTRA_ALLOWED_HOSTS) {
+                return ExtraHostsResult.TooMany(MAX_EXTRA_ALLOWED_HOSTS, normalized.size)
+            }
+            return ExtraHostsResult.Valid(normalized.toList())
+        }
 
         /**
          * Tolerant decoder for persisted or received values: every missing or invalid entry falls
@@ -127,7 +166,8 @@ data class ServerConfig(
                 .take(MAX_EXTRA_ALLOWED_HOSTS)
             val lanReminder = values[KEY_LAN_REMINDER]?.trim()?.lowercase()?.toBooleanStrictOrNull() ?: defaults.lanReminder
             val idleStopMinutes = values[KEY_IDLE_STOP_MINUTES]?.trim()?.toIntOrNull()?.takeIf { it in 0..MAX_IDLE_STOP_MINUTES } ?: defaults.idleStopMinutes
-            return ServerConfig(port, bindScope, developerMode, extraAllowedHosts, lanReminder, idleStopMinutes)
+            val allowVirtualLan = values[KEY_ALLOW_VIRTUAL_LAN]?.trim()?.lowercase()?.toBooleanStrictOrNull() ?: defaults.allowVirtualLan
+            return ServerConfig(port, bindScope, developerMode, extraAllowedHosts, lanReminder, idleStopMinutes, allowVirtualLan)
         }
     }
 }

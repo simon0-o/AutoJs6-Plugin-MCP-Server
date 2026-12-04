@@ -60,6 +60,12 @@
     <string name="settings_dangerous_group">تفعيل %1$s? سيتمكن العملاء المقترنون من تنفيذ هذه العمليات على هذا الجهاز.</string>
     <string name="settings_developer">وضع المطور</string>
     <string name="settings_developer_warning">تفعيل الوصول من المتصفح المحلي لـ MCP Inspector وقراءة الرمز عبر تشخيص adb? تظل المصادقة والاقتران مطلوبين. يطبق التغيير بإعادة تشغيل المستمع.</string>
+    <string name="settings_extra_hosts">المضيفون الإضافيون المسموح بهم</string>
+    <string name="settings_extra_hosts_hint">أدخل أسماء المضيفين أو عناوين IP (مثل phone.tailnet.ts.net أو phone.local أو 100.64.x.x), مفصولة بفواصل أو أسطر جديدة. بحد أقصى 8 مدخلات. اتركه فارغا للإلغاء.</string>
+    <string name="settings_extra_hosts_invalid">اسم مضيف غير صالح: %1$s</string>
+    <string name="settings_extra_hosts_none">المضيفون الإضافيون: لا يوجد</string>
+    <string name="settings_extra_hosts_too_many">يسمح بحد أقصى %1$d مضيفين.</string>
+    <string name="settings_extra_hosts_value">المضيفون الإضافيون: %1$s</string>
     <string name="settings_failed">تعذر البدء. تحقق من المنفذ والشبكة.</string>
     <string name="settings_generic_hint">استخدم إدخال خادم HTTP هذا في عميل يدعم mcpServers JSON وترويسات Authorization.</string>
     <string name="settings_group_barcode">التعرف على الباركود (إضافة Barcode)</string>
@@ -87,6 +93,7 @@
     <string name="settings_lan_addresses">عناوين الشبكة المحلية الحالية:\n%1$s</string>
     <string name="settings_lan_hint">يجب أن يكون العملاء على نفس شبكة الهاتف; شبكات الضيوف وعزل نقطة الوصول تمنعهم. عند انتهاء مهلة الاتصال تحقق من جهاز التوجيه وجدار حماية الكمبيوتر.</string>
     <string name="settings_lan_no_address">لا يوجد عنوان شبكة محلية بعد. وصل الهاتف بشبكة Wi-Fi.</string>
+    <string name="settings_lan_no_address_virtual">لا يوجد عنوان شبكة محلية أو افتراضية بعد. وصل الهاتف بشبكة Wi-Fi أو شبكة افتراضية.</string>
     <string name="settings_lan_reminder">تذكير يومي أثناء الاستماع على الشبكة المحلية</string>
     <string name="settings_lan_warning">هل تسمح لأجهزة الكمبيوتر في هذه الشبكة بالوصول إلى الخادم عبر HTTP? استخدم شبكة موثوقة. يظل الرمز وتأكيد الاقتران على الهاتف مطلوبين.</string>
     <string name="settings_loading">جار التحميل</string>
@@ -145,5 +152,7 @@
     <string name="settings_token_masked">مخفي, ينتهي بـ %1$s</string>
     <string name="settings_tools">أذونات الأدوات</string>
     <string name="settings_tools_hint">تختفي المجموعات المعطلة من قائمة أدوات العميل. تظل أذونات المضيف مطلوبة لكل عملية.</string>
+    <string name="settings_virtual_lan">السماح بعناوين الشبكة الافتراضية / VPN</string>
+    <string name="settings_virtual_lan_warning">هل تريد اكتشاف عناوين IPv4 الخاصة و CGNAT على واجهات VPN والشبكات الافتراضية (مثل Tailscale 100.64.0.0/10 أو WireGuard أو ZeroTier)? تبقى بيانات الجوال مستثناة. يظل الرمز وتأكيد الاقتران على الهاتف مطلوبين.</string>
     <string name="settings_vscode_hint">في VS Code نفذ MCP: Open User Configuration وادمج عنصر inputs والخادم autojs6 في ملف mcp.json هذا (المفتاح الأعلى هو servers وليس mcpServers). يطلب VS Code الرمز عند أول تشغيل للخادم ولا يحفظه في الملف; انسخه بزر \"نسخ الرمز\".</string>
 </resources>

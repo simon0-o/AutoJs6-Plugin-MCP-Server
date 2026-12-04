@@ -60,6 +60,12 @@
     <string name="settings_dangerous_group">Включить %1$s? Сопряженные клиенты смогут выполнять эти операции на устройстве.</string>
     <string name="settings_developer">Режим разработчика</string>
     <string name="settings_developer_warning">Включить локальный браузер для MCP Inspector и чтение токена через adb? Проверка токена и сопряжение остаются обязательными. Сервер будет перезапущен.</string>
+    <string name="settings_extra_hosts">Дополнительные разрешенные хосты</string>
+    <string name="settings_extra_hosts_hint">Введите имена хостов или IP-адреса (например, phone.tailnet.ts.net, phone.local или 100.64.x.x) через запятую или с новой строки. Максимум 8 записей. Оставьте пустым для сброса.</string>
+    <string name="settings_extra_hosts_invalid">Недопустимое имя хоста: %1$s</string>
+    <string name="settings_extra_hosts_none">Дополнительные хосты: нет</string>
+    <string name="settings_extra_hosts_too_many">Допускается не более %1$d хостов.</string>
+    <string name="settings_extra_hosts_value">Дополнительные хосты: %1$s</string>
     <string name="settings_failed">Не удалось запустить. Проверьте порт и сеть.</string>
     <string name="settings_generic_hint">Используйте эту запись HTTP в клиенте с поддержкой JSON mcpServers и заголовков Authorization.</string>
     <string name="settings_group_barcode">Распознавание штрихкодов (плагин Barcode)</string>
@@ -87,6 +93,7 @@
     <string name="settings_lan_addresses">Текущие адреса в локальной сети:\n%1$s</string>
     <string name="settings_lan_hint">Клиенты должны быть в той же сети, что и телефон; гостевые сети и изоляция точки доступа блокируют их. Если подключение не проходит по таймауту, проверьте маршрутизатор и брандмауэр компьютера.</string>
     <string name="settings_lan_no_address">Адреса в локальной сети пока нет. Подключите телефон к Wi-Fi.</string>
+    <string name="settings_lan_no_address_virtual">Адреса в локальной или виртуальной сети пока нет. Подключитесь к Wi-Fi или виртуальной сети.</string>
     <string name="settings_lan_reminder">Ежедневное напоминание, пока сервер слушает локальную сеть</string>
     <string name="settings_lan_warning">Разрешить другим компьютерам этой сети доступ к серверу по HTTP? Используйте доверенную сеть. Токен и подтверждение сопряжения на телефоне остаются обязательными.</string>
     <string name="settings_loading">Загрузка</string>
@@ -145,5 +152,7 @@
     <string name="settings_token_masked">Скрыт, оканчивается на %1$s</string>
     <string name="settings_tools">Разрешения инструментов</string>
     <string name="settings_tools_hint">Выключенные группы скрываются из списка инструментов клиента. Для всех операций по-прежнему действуют разрешения хоста.</string>
+    <string name="settings_virtual_lan">Разрешить адреса виртуальной сети / VPN</string>
+    <string name="settings_virtual_lan_warning">Обнаруживать частные и CGNAT IPv4-адреса на интерфейсах VPN и виртуальных сетей (например, Tailscale 100.64.0.0/10, WireGuard или ZeroTier)? Мобильная сеть остается исключенной. Токен и сопряжение на телефоне остаются обязательными.</string>
     <string name="settings_vscode_hint">В VS Code выполните MCP: Open User Configuration и добавьте запись inputs и сервер autojs6 в этот mcp.json (ключ верхнего уровня servers, а не mcpServers). При первом запуске сервера VS Code запросит токен и не сохранит его в файле; скопируйте его кнопкой \"Копировать токен\".</string>
 </resources>

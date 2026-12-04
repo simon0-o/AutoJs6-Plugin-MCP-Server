@@ -60,6 +60,12 @@
     <string name="settings_dangerous_group">Enable %1$s? Paired clients will be able to perform these operations on this device.</string>
     <string name="settings_developer">Developer mode</string>
     <string name="settings_developer_warning">Enable local browser access for MCP Inspector and token access through adb diagnostics? Authentication and pairing remain required. Restarting the listener applies the change.</string>
+    <string name="settings_extra_hosts">Extra allowed hosts</string>
+    <string name="settings_extra_hosts_hint">Enter host names or IP addresses (such as phone.tailnet.ts.net, phone.local, or 100.64.x.x), separated by commas or newlines. At most 8 entries. Leave empty for none.</string>
+    <string name="settings_extra_hosts_invalid">Invalid host name: %1$s</string>
+    <string name="settings_extra_hosts_none">Extra allowed hosts: none</string>
+    <string name="settings_extra_hosts_too_many">At most %1$d hosts are allowed.</string>
+    <string name="settings_extra_hosts_value">Extra allowed hosts: %1$s</string>
     <string name="settings_failed">Cannot start. Check the port and network.</string>
     <string name="settings_generic_hint">Use this HTTP server entry in a client that supports mcpServers JSON and Authorization headers.</string>
     <string name="settings_group_barcode">Barcode recognition (Barcode plugin)</string>
@@ -87,6 +93,7 @@
     <string name="settings_lan_addresses">Current local network addresses:\n%1$s</string>
     <string name="settings_lan_hint">Clients must join the same network as the phone; guest networks and AP isolation block them. When a connection times out, check the router and the firewall of the computer.</string>
     <string name="settings_lan_no_address">No local network address yet. Connect the phone to Wi-Fi.</string>
+    <string name="settings_lan_no_address_virtual">No local or virtual network address yet. Connect to Wi-Fi or a virtual LAN.</string>
     <string name="settings_lan_reminder">Daily reminder while listening on the local network</string>
     <string name="settings_lan_warning">Allow other computers on this network to reach the server over HTTP? Use a trusted network. The token and phone pairing are still required.</string>
     <string name="settings_loading">Loading</string>
@@ -145,5 +152,7 @@
     <string name="settings_token_masked">Hidden, ending in %1$s</string>
     <string name="settings_tools">Tool permissions</string>
     <string name="settings_tools_hint">Disabled groups disappear from the client tool list. Host permissions still apply to every operation.</string>
+    <string name="settings_virtual_lan">Allow virtual LAN / VPN addresses</string>
+    <string name="settings_virtual_lan_warning">Discover private and CGNAT IPv4 addresses on VPN and virtual LAN interfaces (such as Tailscale 100.64.0.0/10, WireGuard, or ZeroTier)? Cellular data remains excluded. Token and phone pairing remain required.</string>
     <string name="settings_vscode_hint">Run MCP: Open User Configuration in VS Code and merge the inputs entry and the autojs6 server into that mcp.json (the top-level key is servers, not mcpServers). VS Code asks for the token when the server first starts and keeps it out of the file; copy it with Copy token.</string>
 </resources>

@@ -106,4 +106,28 @@ class RequestGateTest {
         val decision = reject(RequestGate.evaluate(request(host = "evil.example", origin = "http://evil.example", contentLength = Long.MAX_VALUE), loopback))
         assertTrue(decision.message, decision.message.startsWith("Host not allowed"))
     }
+
+    @Test
+    fun tailnetAndMagicDnsHostsAreAllowedAndExposedInEndpointUrls() {
+        val config = ServerConfig(
+            port = 9637,
+            bindScope = BindScope.LAN,
+            extraAllowedHosts = listOf("phone.tail1234.ts.net", "100.64.12.34", "[fe80::1%wlan0]", "localhost"),
+            allowVirtualLan = true,
+        )
+        val lanAddresses = listOf("192.168.1.20", "100.64.12.34")
+        val policy = GatePolicy.forConfig(config, lanAddresses)
+        assertEquals(GateDecision.Allow(), RequestGate.evaluate(request(host = "100.64.12.34:9637"), policy))
+        assertEquals(GateDecision.Allow(), RequestGate.evaluate(request(host = "Phone.Tail1234.ts.net:9637"), policy))
+
+        assertEquals(
+            listOf(
+                "http://127.0.0.1:9637/mcp",
+                "http://100.64.12.34:9637/mcp",
+                "http://192.168.1.20:9637/mcp",
+                "http://phone.tail1234.ts.net:9637/mcp",
+            ),
+            McpHttpServer.endpointUrls(config, lanAddresses),
+        )
+    }
 }

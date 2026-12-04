@@ -143,7 +143,7 @@ class McpHttpServer(
         val info = context.mcpServerPluginRuntimeInfo()
         val server = McpServerFactory.create(info.versionName)
         (toolInstaller ?: { target, runtimeInfo -> DevicePingTool.register(target, context, runtimeInfo) })(server, info)
-        val watcher = if (config.bindScope == BindScope.LAN) LanAddressWatcher(context, ::refreshPolicy) else null
+        val watcher = if (config.bindScope == BindScope.LAN) LanAddressWatcher(context, includeVirtualLan = config.allowVirtualLan, onChanged = ::refreshPolicy) else null
         watcher?.start()
         policy = GatePolicy.forConfig(config, watcher?.addresses.orEmpty())
         val coordinator = PairingCoordinator(context) { tokenStore.tail() }
@@ -272,11 +272,23 @@ class McpHttpServer(
             return "http://$host:${config.port}${McpServerPlugin.ENDPOINT_PATH}"
         }
 
-        /** Every URL the listener accepts for [config]: the loopback one, then the LAN addresses in LAN scope. */
+        /** Every URL the listener accepts for [config]: the loopback one, then the LAN addresses and eligible extra hosts in LAN scope. */
         fun endpointUrls(config: ServerConfig, lanAddresses: Collection<String> = emptyList()): List<String> = buildList {
+            val seenHosts = linkedSetOf(LOOPBACK_HOST)
             add(endpointUrl(config.port))
             if (config.bindScope == BindScope.LAN) {
-                lanAddresses.sorted().forEach { add("http://$it:${config.port}${McpServerPlugin.ENDPOINT_PATH}") }
+                lanAddresses.sorted().forEach { address ->
+                    val normalized = HostHeaders.hostnameOf(address) ?: return@forEach
+                    if (seenHosts.add(normalized)) {
+                        add("http://$normalized:${config.port}${McpServerPlugin.ENDPOINT_PATH}")
+                    }
+                }
+                config.extraAllowedHosts.forEach { host ->
+                    val normalized = HostHeaders.hostnameOf(host) ?: return@forEach
+                    if (!HostHeaders.isLoopbackName(normalized) && '%' !in normalized && seenHosts.add(normalized)) {
+                        add("http://$normalized:${config.port}${McpServerPlugin.ENDPOINT_PATH}")
+                    }
+                }
             }
         }
     }

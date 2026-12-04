@@ -60,6 +60,12 @@
     <string name="settings_dangerous_group">%1$s を有効にしますか? ペアリング済みクライアントがこの端末で操作できるようになります.</string>
     <string name="settings_developer">開発者モード</string>
     <string name="settings_developer_warning">MCP Inspector のローカルブラウザー接続と adb 診断でのトークン表示を有効にしますか? 認証とペアリングは必要です. リスナー再起動で適用します.</string>
+    <string name="settings_extra_hosts">追加で許可するホスト名</string>
+    <string name="settings_extra_hosts_hint">ホスト名または IP アドレス (例: phone.tailnet.ts.net, phone.local, 100.64.x.x) をカンマまたは改行区切りで最大 8 件入力します. 空欄で解除します.</string>
+    <string name="settings_extra_hosts_invalid">無効なホスト名: %1$s</string>
+    <string name="settings_extra_hosts_none">追加で許可するホスト名: なし</string>
+    <string name="settings_extra_hosts_too_many">最大 %1$d 件まで指定できます.</string>
+    <string name="settings_extra_hosts_value">追加で許可するホスト名: %1$s</string>
     <string name="settings_failed">起動できません. ポートとネットワークを確認してください.</string>
     <string name="settings_generic_hint">mcpServers JSON と Authorization ヘッダーに対応したクライアントで使用してください.</string>
     <string name="settings_group_barcode">バーコード認識 (Barcode プラグイン)</string>
@@ -87,6 +93,7 @@
     <string name="settings_lan_addresses">現在のローカルネットワークアドレス:\n%1$s</string>
     <string name="settings_lan_hint">クライアントは端末と同じネットワークに接続してください. ゲストネットワークや AP 分離では接続できません. 接続がタイムアウトする場合はルーターと PC のファイアウォールを確認してください.</string>
     <string name="settings_lan_no_address">ローカルネットワークアドレスはまだありません. 端末を Wi-Fi に接続してください.</string>
+    <string name="settings_lan_no_address_virtual">ローカルまたは仮想ネットワークのアドレスがまだありません. Wi-Fi または仮想 LAN に接続してください.</string>
     <string name="settings_lan_reminder">ローカルネットワークで待ち受け中は毎日通知</string>
     <string name="settings_lan_warning">同じネットワークの PC から HTTP で接続できるようにしますか? 信頼できるネットワークを使用してください. トークンと端末でのペアリング確認は引き続き必要です.</string>
     <string name="settings_loading">読み込み中</string>
@@ -145,5 +152,7 @@
     <string name="settings_token_masked">非表示, 末尾 %1$s</string>
     <string name="settings_tools">ツールの権限</string>
     <string name="settings_tools_hint">無効なグループはクライアントのツール一覧から非表示になります. すべての操作にホストの権限が適用されます.</string>
+    <string name="settings_virtual_lan">仮想 LAN / VPN アドレスを許可</string>
+    <string name="settings_virtual_lan_warning">VPN や仮想 LAN インターフェース上のプライベートおよび CGNAT IPv4 アドレス (Tailscale 100.64.0.0/10, WireGuard, ZeroTier など) を検出しますか? モバイル通信は除外されます. トークンと端末ペアリングは引き続き必要です.</string>
     <string name="settings_vscode_hint">VS Code で MCP: Open User Configuration を実行し, inputs の項目と autojs6 サーバーをその mcp.json に統合します (最上位キーは mcpServers ではなく servers). サーバーの初回起動時に VS Code がトークンの入力を求め, ファイルには保存しません. \"トークンをコピー\" でコピーできます.</string>
 </resources>

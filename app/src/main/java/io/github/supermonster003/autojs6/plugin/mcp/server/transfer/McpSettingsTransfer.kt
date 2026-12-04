@@ -47,7 +47,7 @@ internal interface McpSettingsStorage {
  *
  * - `server`, the keys of `config.json` ([ServerConfig.KEYS]) as typed values: `port` int, `bind_scope` string
  *   (`loopback` or `lan`), `developer_mode` bool, `extra_allowed_hosts` string (host names joined by commas, empty for
- *   none), `lan_reminder` bool, `idle_stop_minutes` int.
+ *   none), `lan_reminder` bool, `idle_stop_minutes` int, `allow_virtual_lan` bool.
  * - `tools`, the switches of `tool_groups.json`: `group.<id>` bool for every [ToolGroup], `allow_shell_root` and
  *   `allow_shared_storage_read` bool, and `plugin.<short name>.enabled` / `plugin.<short name>.writes` bool for the
  *   plugin tool groups the user switched.
@@ -99,7 +99,8 @@ internal class McpSettingsTransfer(private val storage: McpSettingsStorage) {
                     .put(ServerConfig.KEY_DEVELOPER_MODE, typed(Contract.TYPE_BOOL, config.developerMode))
                     .put(ServerConfig.KEY_EXTRA_ALLOWED_HOSTS, typed(Contract.TYPE_STRING, config.extraAllowedHosts.joinToString(HOST_SEPARATOR)))
                     .put(ServerConfig.KEY_LAN_REMINDER, typed(Contract.TYPE_BOOL, config.lanReminder))
-                    .put(ServerConfig.KEY_IDLE_STOP_MINUTES, typed(Contract.TYPE_INT, config.idleStopMinutes)),
+                    .put(ServerConfig.KEY_IDLE_STOP_MINUTES, typed(Contract.TYPE_INT, config.idleStopMinutes))
+                    .put(ServerConfig.KEY_ALLOW_VIRTUAL_LAN, typed(Contract.TYPE_BOOL, config.allowVirtualLan)),
             )
         }
         storage.toolPermissions()?.let { permissions ->
@@ -168,6 +169,7 @@ internal class McpSettingsTransfer(private val storage: McpSettingsStorage) {
                 ServerConfig.KEY_LAN_REMINDER -> (store.tagged(key, Contract.TYPE_BOOL) as? Boolean)?.let { config.copy(lanReminder = it) }
                 ServerConfig.KEY_IDLE_STOP_MINUTES -> wholeNumber(store.tagged(key, Contract.TYPE_INT))
                     ?.takeIf { it in 0..ServerConfig.MAX_IDLE_STOP_MINUTES }?.let { config.copy(idleStopMinutes = it.toInt()) }
+                ServerConfig.KEY_ALLOW_VIRTUAL_LAN -> (store.tagged(key, Contract.TYPE_BOOL) as? Boolean)?.let { config.copy(allowVirtualLan = it) }
                 else -> null
             }
             if (next == null) counts.skipped++ else {

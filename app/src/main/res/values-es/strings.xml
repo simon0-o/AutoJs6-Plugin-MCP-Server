@@ -60,6 +60,12 @@
     <string name="settings_dangerous_group">Activar %1$s? Los clientes vinculados podrán realizar estas operaciones en este dispositivo.</string>
     <string name="settings_developer">Modo de desarrollador</string>
     <string name="settings_developer_warning">Activar acceso del navegador local para MCP Inspector y lectura del token por adb? La autenticación y la vinculación siguen siendo necesarias. El servidor se reiniciará.</string>
+    <string name="settings_extra_hosts">Hosts adicionales permitidos</string>
+    <string name="settings_extra_hosts_hint">Introduce nombres de host o direcciones IP (como phone.tailnet.ts.net, phone.local o 100.64.x.x), separados por comas o saltos de línea. Máximo 8 entradas. Déjalo vacío para ninguno.</string>
+    <string name="settings_extra_hosts_invalid">Nombre de host no válido: %1$s</string>
+    <string name="settings_extra_hosts_none">Hosts adicionales permitidos: ninguno</string>
+    <string name="settings_extra_hosts_too_many">Se permiten como máximo %1$d hosts.</string>
+    <string name="settings_extra_hosts_value">Hosts adicionales permitidos: %1$s</string>
     <string name="settings_failed">No se puede iniciar. Comprueba el puerto y la red.</string>
     <string name="settings_generic_hint">Usa esta entrada HTTP en un cliente compatible con JSON mcpServers y cabeceras Authorization.</string>
     <string name="settings_group_barcode">Reconocimiento de códigos de barras (plugin Barcode)</string>
@@ -87,6 +93,7 @@
     <string name="settings_lan_addresses">Direcciones actuales de la red local:\n%1$s</string>
     <string name="settings_lan_hint">Los clientes deben estar en la misma red que el teléfono; las redes de invitados y el aislamiento del punto de acceso los bloquean. Si la conexión agota el tiempo, revisa el router y el cortafuegos del ordenador.</string>
     <string name="settings_lan_no_address">Aún no hay dirección de red local. Conecta el teléfono a la Wi-Fi.</string>
+    <string name="settings_lan_no_address_virtual">Aún no hay dirección de red local o virtual. Conecta el teléfono a la Wi-Fi o a una LAN virtual.</string>
     <string name="settings_lan_reminder">Recordatorio diario mientras escucha en la red local</string>
     <string name="settings_lan_warning">Permitir que otros ordenadores de esta red accedan al servidor por HTTP? Usa una red de confianza. Seguirán siendo necesarios el token y la vinculación en el teléfono.</string>
     <string name="settings_loading">Cargando</string>
@@ -145,5 +152,7 @@
     <string name="settings_token_masked">Oculto, termina en %1$s</string>
     <string name="settings_tools">Permisos de herramientas</string>
     <string name="settings_tools_hint">Los grupos desactivados desaparecen de la lista del cliente. Todas las operaciones siguen sujetas a los permisos del anfitrión.</string>
+    <string name="settings_virtual_lan">Permitir direcciones de LAN virtual / VPN</string>
+    <string name="settings_virtual_lan_warning">Detectar direcciones IPv4 privadas y CGNAT en interfaces VPN y LAN virtual (como Tailscale 100.64.0.0/10, WireGuard o ZeroTier)? Los datos móviles siguen excluidos. Seguirán siendo necesarios el token y la vinculación en el teléfono.</string>
     <string name="settings_vscode_hint">En VS Code, ejecuta MCP: Open User Configuration e integra la entrada inputs y el servidor autojs6 en ese mcp.json (la clave superior es servers, no mcpServers). VS Code pide el token al iniciar el servidor por primera vez y no lo guarda en el archivo; cópialo con Copiar token.</string>
 </resources>

@@ -19,6 +19,7 @@ class ServerConfigTest {
         assertTrue(config.extraAllowedHosts.isEmpty())
         assertTrue(config.lanReminder)
         assertEquals(0, config.idleStopMinutes)
+        assertFalse(config.allowVirtualLan)
         assertNull(config.idleStopMs)
         assertTrue(config.problems().isEmpty())
     }
@@ -32,6 +33,7 @@ class ServerConfigTest {
             extraAllowedHosts = listOf("phone.local", "[fe80::1]"),
             lanReminder = false,
             idleStopMinutes = 30,
+            allowVirtualLan = true,
         )
         assertEquals("0.0.0.0", config.bindAddress)
         assertEquals(30 * 60_000L, config.idleStopMs)
@@ -44,6 +46,7 @@ class ServerConfigTest {
                 "extra_allowed_hosts" to "phone.local,[fe80::1]",
                 "lan_reminder" to "false",
                 "idle_stop_minutes" to "30",
+                "allow_virtual_lan" to "true",
             ),
             config.toMap(),
         )
@@ -58,6 +61,7 @@ class ServerConfigTest {
         assertFalse(lan.sameListener(lan.copy(bindScope = BindScope.LOOPBACK)))
         assertFalse(lan.sameListener(lan.copy(developerMode = true)))
         assertFalse(lan.sameListener(lan.copy(extraAllowedHosts = listOf("phone.local"))))
+        assertFalse(lan.sameListener(lan.copy(allowVirtualLan = true)))
     }
 
     @Test
@@ -70,6 +74,7 @@ class ServerConfigTest {
                 ServerConfig.KEY_EXTRA_ALLOWED_HOSTS to "bad host, ,GOOD.example:9637,good.example",
                 ServerConfig.KEY_LAN_REMINDER to "sometimes",
                 ServerConfig.KEY_IDLE_STOP_MINUTES to "-5",
+                ServerConfig.KEY_ALLOW_VIRTUAL_LAN to "always",
             ),
         )
         assertEquals(McpServerPlugin.DEFAULT_PORT, config.port)
@@ -78,6 +83,7 @@ class ServerConfigTest {
         assertEquals(listOf("good.example"), config.extraAllowedHosts)
         assertTrue(config.lanReminder)
         assertEquals(0, config.idleStopMinutes)
+        assertFalse(config.allowVirtualLan)
         assertEquals(0, ServerConfig.fromMap(mapOf(ServerConfig.KEY_IDLE_STOP_MINUTES to "1441")).idleStopMinutes)
         assertEquals(0, ServerConfig.fromMap(mapOf(ServerConfig.KEY_IDLE_STOP_MINUTES to "soon")).idleStopMinutes)
         assertEquals(1440, ServerConfig.fromMap(mapOf(ServerConfig.KEY_IDLE_STOP_MINUTES to " 1440 ")).idleStopMinutes)
@@ -125,5 +131,22 @@ class ServerConfigTest {
         assertEquals(BindScope.LAN, BindScope.fromId("lan"))
         assertEquals(null, BindScope.fromId("LAN"))
         assertEquals(null, BindScope.fromId(null))
+    }
+
+    @Test
+    fun parseExtraAllowedHostsNormalizesDeduplicatesAndValidates() {
+        assertEquals(ServerConfig.ExtraHostsResult.Valid(emptyList()), ServerConfig.parseExtraAllowedHosts(" , \n "))
+        assertEquals(
+            ServerConfig.ExtraHostsResult.Valid(listOf("phone.tail1234.ts.net", "100.64.12.34", "phone.local")),
+            ServerConfig.parseExtraAllowedHosts("Phone.Tail1234.ts.net:9637, 100.64.12.34\nphone.local\n100.64.12.34:9637"),
+        )
+        assertEquals(
+            ServerConfig.ExtraHostsResult.InvalidHost("bad host"),
+            ServerConfig.parseExtraAllowedHosts("phone.local, bad host"),
+        )
+        assertEquals(
+            ServerConfig.ExtraHostsResult.TooMany(ServerConfig.MAX_EXTRA_ALLOWED_HOSTS, 9),
+            ServerConfig.parseExtraAllowedHosts((1..9).joinToString(",") { "host$it.ts.net" }),
+        )
     }
 }

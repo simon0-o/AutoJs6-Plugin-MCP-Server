@@ -60,6 +60,12 @@
     <string name="settings_dangerous_group">啟用 %1$s? 已配對用戶端將能夠在此裝置上執行這些操作.</string>
     <string name="settings_developer">開發者模式</string>
     <string name="settings_developer_warning">啟用 MCP Inspector 的本機瀏覽器存取, 並允許 adb 診斷讀取權杖? 仍需驗證與配對. 監聽器重新啟動後生效.</string>
+    <string name="settings_extra_hosts">額外允許的主機名稱</string>
+    <string name="settings_extra_hosts_hint">輸入主機名稱或 IP 位址 (例如 phone.tailnet.ts.net, phone.local 或 100.64.x.x), 以逗號或換行分隔, 最多 8 個. 留空表示不新增.</string>
+    <string name="settings_extra_hosts_invalid">主機名稱無效: %1$s</string>
+    <string name="settings_extra_hosts_none">額外允許的主機名稱: 無</string>
+    <string name="settings_extra_hosts_too_many">最多只能新增 %1$d 個主機名稱.</string>
+    <string name="settings_extra_hosts_value">額外允許的主機名稱: %1$s</string>
     <string name="settings_failed">啟動失敗. 請檢查連接埠與網絡.</string>
     <string name="settings_generic_hint">在支援 mcpServers JSON 與 Authorization 標頭的用戶端中使用此 HTTP 伺服器項目.</string>
     <string name="settings_group_barcode">條碼識別 (Barcode 插件)</string>
@@ -87,6 +93,7 @@
     <string name="settings_lan_addresses">目前區域網絡地址:\n%1$s</string>
     <string name="settings_lan_hint">客戶端需與手機處於同一網絡; 訪客網絡與 AP 隔離會阻止連線. 連線逾時時請檢查路由器和電腦防火牆.</string>
     <string name="settings_lan_no_address">尚無區域網絡地址. 請將手機連接到 Wi-Fi.</string>
+    <string name="settings_lan_no_address_virtual">尚無區域網絡或虛擬區域網絡地址. 請連接 Wi-Fi 或虛擬區域網絡.</string>
     <string name="settings_lan_reminder">監聽區域網絡期間每日提醒</string>
     <string name="settings_lan_warning">允許同一網絡中的其他電腦透過 HTTP 存取伺服器? 請使用可信任的網絡. 連線仍需權杖與手機配對確認.</string>
     <string name="settings_loading">正在載入</string>
@@ -145,5 +152,7 @@
     <string name="settings_token_masked">已隱藏, 尾碼 %1$s</string>
     <string name="settings_tools">工具權限</string>
     <string name="settings_tools_hint">關閉的群組將從用戶端工具清單中隱藏. 所有操作仍受宿主權限限制.</string>
+    <string name="settings_virtual_lan">允許虛擬區域網絡 / VPN 地址</string>
+    <string name="settings_virtual_lan_warning">自動探索 VPN 與虛擬區域網絡介面上的私網及 CGNAT IPv4 地址 (例如 Tailscale 100.64.0.0/10, WireGuard 或 ZeroTier)? 流動數據仍會被排除. 仍需權杖與手機配對確認.</string>
     <string name="settings_vscode_hint">在 VS Code 中執行 MCP: Open User Configuration, 將 inputs 項目與 autojs6 伺服器合併至該 mcp.json (頂層鍵為 servers 而非 mcpServers). 首次啟動伺服器時 VS Code 會要求輸入權杖, 權杖不寫入檔案; 可用 \"複製權杖\" 複製.</string>
 </resources>

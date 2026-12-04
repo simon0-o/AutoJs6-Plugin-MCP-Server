@@ -60,6 +60,12 @@
     <string name="settings_dangerous_group">Activer %1$s? Les clients associés pourront effectuer ces opérations sur cet appareil.</string>
     <string name="settings_developer">Mode développeur</string>
     <string name="settings_developer_warning">Autoriser le navigateur local pour MCP Inspector et la lecture du jeton par adb? L\'authentification et l\'association restent nécessaires. Le serveur redémarrera.</string>
+    <string name="settings_extra_hosts">Hôtes supplémentaires autorisés</string>
+    <string name="settings_extra_hosts_hint">Saisissez des noms d\'hôte ou adresses IP (par exemple phone.tailnet.ts.net, phone.local ou 100.64.x.x), séparés par des virgules ou des retours à la ligne. Maximum 8 entrées. Laissez vide pour aucun.</string>
+    <string name="settings_extra_hosts_invalid">Nom d\'hôte invalide: %1$s</string>
+    <string name="settings_extra_hosts_none">Hôtes supplémentaires autorisés: aucun</string>
+    <string name="settings_extra_hosts_too_many">Au maximum %1$d hôtes sont autorisés.</string>
+    <string name="settings_extra_hosts_value">Hôtes supplémentaires autorisés: %1$s</string>
     <string name="settings_failed">Démarrage impossible. Vérifiez le port et le réseau.</string>
     <string name="settings_generic_hint">Utilisez cette entrée HTTP dans un client acceptant le JSON mcpServers et les en-têtes Authorization.</string>
     <string name="settings_group_barcode">Reconnaissance de codes-barres (plugin Barcode)</string>
@@ -87,6 +93,7 @@
     <string name="settings_lan_addresses">Adresses actuelles du réseau local:\n%1$s</string>
     <string name="settings_lan_hint">Les clients doivent être sur le même réseau que le téléphone; les réseaux invités et l\'isolation du point d\'accès les bloquent. Si la connexion expire, vérifiez le routeur et le pare-feu de l\'ordinateur.</string>
     <string name="settings_lan_no_address">Pas encore d\'adresse de réseau local. Connectez le téléphone au Wi-Fi.</string>
+    <string name="settings_lan_no_address_virtual">Pas encore d\'adresse locale ou de réseau virtuel. Connectez le téléphone au Wi-Fi ou à un réseau virtuel.</string>
     <string name="settings_lan_reminder">Rappel quotidien pendant l\'écoute sur le réseau local</string>
     <string name="settings_lan_warning">Autoriser les autres ordinateurs du réseau à accéder au serveur par HTTP? Utilisez un réseau de confiance. Le jeton et l\'association sur le téléphone restent nécessaires.</string>
     <string name="settings_loading">Chargement</string>
@@ -145,5 +152,7 @@
     <string name="settings_token_masked">Masqué, se termine par %1$s</string>
     <string name="settings_tools">Autorisations des outils</string>
     <string name="settings_tools_hint">Les groupes désactivés disparaissent de la liste du client. Les autorisations de l\'hôte restent applicables à chaque opération.</string>
+    <string name="settings_virtual_lan">Autoriser les adresses LAN virtuel / VPN</string>
+    <string name="settings_virtual_lan_warning">Découvrir les adresses IPv4 privées et CGNAT des interfaces VPN et LAN virtuel (comme Tailscale 100.64.0.0/10, WireGuard ou ZeroTier)? Les données cellulaires restent exclues. Le jeton et l\'association sur le téléphone restent nécessaires.</string>
     <string name="settings_vscode_hint">Dans VS Code, lancez MCP: Open User Configuration et fusionnez l\'entrée inputs et le serveur autojs6 dans ce mcp.json (la clé de premier niveau est servers, pas mcpServers). VS Code demande le jeton au premier démarrage du serveur sans l\'écrire dans le fichier; copiez-le avec Copier le jeton.</string>
 </resources>
