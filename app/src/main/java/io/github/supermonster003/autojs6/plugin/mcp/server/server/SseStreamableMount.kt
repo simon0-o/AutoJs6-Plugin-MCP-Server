@@ -75,10 +75,24 @@ import kotlin.time.Duration.Companion.milliseconds
  * then takes over the stream, including the final response. A stream that already ended is
  * replayed from the store and the GET ends. A resumed standalone stream goes through the SDK.
  */
-internal fun Application.mcpStreamableSse(path: String, retention: SseEventRetention = SseEventRetention(), block: () -> Server) {
+internal fun Application.mcpStreamableSse(
+    path: String,
+    table: SessionTable,
+    retention: SseEventRetention = SseEventRetention(),
+    block: () -> Server,
+) {
     pluginOrNull(SSE) ?: install(SSE)
-    val sessions = Sessions()
+    val live = Sessions()
     val inFlight = InFlightIds()
+    // The SDK keeps its own session objects and only drops one when its transport closes, so an
+    // abandoned `initialize` (a client that never sends `DELETE`) leaves a session, its event
+    // store and its notification subscription behind for the life of the process. The table
+    // bounds that; closing the evicted session's transport is what makes the SDK release its own.
+    val mountScope = this
+    table.onEvicted { id ->
+        live.remove(id)?.let { session -> mountScope.launch { session.dispose() } }
+        inFlight.forget(id)
+    }
     routing {
         route(path) {
             // Ktor's SSE route commits the response headers before its handler runs, so the session
@@ -86,9 +100,10 @@ internal fun Application.mcpStreamableSse(path: String, retention: SseEventReten
             // a GET without a live session or with a Last-Event-ID the session does not know is
             // refused here with 400 / 404 instead of an empty 200 event stream (roadmap P6, P9).
             intercept(ApplicationCallPipeline.Plugins) {
+                table.touch(call.request.header(SESSION_ID_HEADER))
                 if (call.request.httpMethod == HttpMethod.Get) {
                     val sessionId = call.request.header(SESSION_ID_HEADER)
-                    val session = sessionId?.let { sessions[it] }
+                    val session = sessionId?.let { live[it] }
                     val lastEventId = call.request.header(LAST_EVENT_ID_HEADER)
                     when {
                         sessionId.isNullOrEmpty() -> {
@@ -108,7 +123,7 @@ internal fun Application.mcpStreamableSse(path: String, retention: SseEventReten
                 }
             }
             sse {
-                val session = existingSession(call, sessions) ?: return@sse
+                val session = existingSession(call, live) ?: return@sse
                 val lastEventId = call.request.header(LAST_EVENT_ID_HEADER)
                 val streamId = lastEventId?.let { session.store.streamOf(it) }
                 if (lastEventId != null && streamId != null && streamId != STANDALONE_STREAM_ID) {
@@ -121,7 +136,7 @@ internal fun Application.mcpStreamableSse(path: String, retention: SseEventReten
                 if (streamId == STANDALONE_STREAM_ID) awaitCancellation()
             }
             post {
-                val session = sessionFor(sessions, retention, inFlight, block) ?: return@post
+                val session = sessionFor(live, table, retention, inFlight, block) ?: return@post
                 val transport = session.transport
                 val sessionId = transport.sessionId
                 val ids = if (sessionId == null) emptyList() else call.attributes.getOrNull(JSON_RPC_CALLS)?.ids?.filterNotNull()?.map { it.toString() }.orEmpty()
@@ -157,7 +172,7 @@ internal fun Application.mcpStreamableSse(path: String, retention: SseEventReten
                 }
             }
             delete {
-                val session = existingSession(call, sessions) ?: return@delete
+                val session = existingSession(call, live) ?: return@delete
                 session.transport.handleRequest(null, call)
             }
         }
@@ -179,10 +194,24 @@ internal const val MESSAGE_UNKNOWN_EVENT_ID = "Bad Request: Last-Event-ID is not
 /** The SDK's private id of the standalone GET stream (`StreamableHttpServerTransport.STANDALONE_SSE_STREAM_ID`). */
 internal const val STANDALONE_STREAM_ID = "_GET_stream"
 
+/** The message of the `503` for an `initialize` that arrives while the session table is full. */
+internal const val MESSAGE_TOO_MANY_SESSIONS = "Service Unavailable: too many active sessions; retry after the idle ones expire"
+
 /** A live session: its transport, the events it keeps and the POST streams that are still open. */
 private class McpSession(val transport: StreamableHttpServerTransport, val store: SessionEventStore) {
 
     val openStreams = ConcurrentHashMap<String, PostResponseStream>()
+
+    /**
+     * Finishes the session when the table evicted or reaped it: closing the transport makes the
+     * SDK drop the session and its notification subscription, and the next request that carries
+     * this id is answered `404` so the client initializes again.
+     */
+    suspend fun dispose() {
+        openStreams.values.forEach { stream -> stream.close() }
+        runCatching { transport.close() }
+        store.clear()
+    }
 
     /** Resumes POST stream [streamId] after event [sequence] on [reader], the GET that reconnects. */
     suspend fun resume(streamId: String, sequence: Long, reader: ServerSSESession) {
@@ -245,13 +274,26 @@ private suspend fun existingSession(call: ApplicationCall, sessions: Sessions): 
 
 /** The session of an existing id, or a new one (registered once `initialize` names it). */
 private suspend fun RoutingContext.sessionFor(
-    sessions: Sessions,
+    live: Sessions,
+    table: SessionTable,
     retention: SseEventRetention,
     inFlight: InFlightIds,
     block: () -> Server,
 ): McpSession? {
     val sessionId = call.request.header(SESSION_ID_HEADER)
-    if (sessionId != null) return sessions[sessionId] ?: existingSession(call, sessions)
+    if (sessionId != null) return live[sessionId] ?: existingSession(call, live)
+    // The new `initialize` carries no session id yet, so a table that is at its ceiling can only
+    // be relieved here: idle sessions go first, then the oldest session is evicted (both close
+    // their transport, so the SDK releases them). A client that still cannot fit is told to
+    // retry instead of pushing a live session out on every `initialize`.
+    if (table.isAtCapacity()) {
+        table.reap()
+        if (table.isAtCapacity()) table.evictOldest()
+    }
+    if (table.isAtCapacity()) {
+        call.rejectRpc(HttpStatusCode.ServiceUnavailable, MESSAGE_TOO_MANY_SESSIONS)
+        return null
+    }
     val store = SessionEventStore(retention)
     val transport = StreamableHttpServerTransport(
         StreamableHttpServerTransport.Configuration(
@@ -262,10 +304,14 @@ private suspend fun RoutingContext.sessionFor(
     )
     val session = McpSession(transport, store)
     val forget = { id: String ->
-        if (sessions.remove(id, session)) store.clear()
+        if (live.remove(id, session)) store.clear()
+        table.removed(id)
         inFlight.forget(id)
     }
-    transport.setOnSessionInitialized { id -> sessions[id] = session }
+    transport.setOnSessionInitialized { id ->
+        live[id] = session
+        table.register(id)
+    }
     transport.setOnSessionClosed { id -> forget(id) }
     val server = block()
     server.onClose { transport.sessionId?.let(forget) }

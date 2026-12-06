@@ -22,6 +22,14 @@ import io.ktor.server.engine.embeddedServer
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.StreamableHttpServerTransport
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /**
  * Owns one Ktor CIO listener and the MCP server mounted on it (roadmap P2.1).
@@ -46,6 +54,12 @@ class McpHttpServer(
     private val toolInstaller: ((Server, McpServerPluginRuntimeInfo) -> Unit)? = null,
     private val toolGate: ToolGate? = null,
     private val eventListener: PairingCoordinator.EventListener? = null,
+    /** Session ceiling and idle timeout of a listener; the defaults bound a long-running server. */
+    private val sessionLimits: SessionLimits = SessionLimits(),
+    /** How often the running listener finishes idle sessions; tests shorten it. */
+    private val sessionSweepIntervalMs: Long = SESSION_SWEEP_INTERVAL_MS,
+    /** Monotonic milliseconds for the session table; tests inject their own. */
+    private val sessionClock: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
 
     private val context: Context = context.applicationContext
@@ -63,6 +77,20 @@ class McpHttpServer(
     private var activeConfig: ServerConfig? = null
     private var lanWatcher: LanAddressWatcher? = null
     private var pairingCoordinator: PairingCoordinator? = null
+    private var sweepJob: Job? = null
+
+    /** Owns the session sweep; its job is cancelled with the listener. */
+    private val sweepScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * The bounded session table (roadmap P6). One per listener; [start] hands it to the mount,
+     * which stamps activity on every request and registers each `initialize`. The sweep calls
+     * [SessionTable.reap] and the mount's ceiling evicts the oldest when a new session would not fit.
+     */
+    private val sessionTable: SessionTable = SessionTable(
+        limits = sessionLimits,
+        clock = sessionClock,
+    ).also { table -> table.onEvicted { id -> onSessionEvicted(id) } }
 
     /** The per-client windows of the running listener; null while stopped. */
     @Volatile
@@ -111,6 +139,35 @@ class McpHttpServer(
     val activeSessionCount: Int
         get() = mcpServer?.sessions?.size ?: 0
 
+    /** Sessions the listener's bounded table holds; at most [SessionLimits.maxSessions]. */
+    val trackedSessionCount: Int
+        get() = sessionTable.size
+
+    /** The session ceiling of the running listener. */
+    val sessionLimit: Int
+        get() = sessionTable.limit
+
+    /**
+     * A session left the table (idle timeout or the ceiling): the mount already closed its
+     * transport, so the SDK dropped the session and its notification subscription, and the next
+     * request that carries this id is answered `404` so the client initializes again.
+     */
+    private fun onSessionEvicted(sessionId: String) {
+        Log.i(TAG, "MCP session ${sessionId.take(8)} finished (idle or over the ceiling); ${sessionTable.size} remain")
+    }
+
+    /** Keeps the session table from holding a client that went away without a DELETE. */
+    private fun startSessionSweep() {
+        sweepJob?.cancel()
+        if (sessionSweepIntervalMs <= 0) return
+        sweepJob = sweepScope.launch {
+            while (isActive) {
+                delay(sessionSweepIntervalMs)
+                sessionTable.reap()
+            }
+        }
+    }
+
     /** The SDK server of the running listener; null while stopped. */
     val sdkServer: Server?
         get() = mcpServer
@@ -152,6 +209,7 @@ class McpHttpServer(
         coordinator.attach(gate)
         val limiter = RateLimiter()
         val monitor = IdleStopMonitor { SystemClock.elapsedRealtime() }
+        val sessions = sessionTable
         val token = tokenStore.current()
         Log.i(TAG, "Bearer token fingerprint ${BearerTokens.fingerprint(token)}, ${pairedClients.all().size} paired client(s)")
         val bindStartedAt = SystemClock.elapsedRealtime()
@@ -171,6 +229,7 @@ class McpHttpServer(
                     toolGate = toolGate,
                     rateLimiter = limiter,
                     activity = monitor,
+                    sessionTable = sessions,
                 )
             }
         }
@@ -204,6 +263,7 @@ class McpHttpServer(
         startedAt = System.currentTimeMillis()
         endpoints = endpointUrls(config, watcher?.addresses.orEmpty())
         val endpoint = endpoints.first()
+        startSessionSweep()
         Log.i(TAG, "MCP endpoint listening on $endpoint [${config.bindScope.id}] (${SystemClock.elapsedRealtime() - bindStartedAt} ms to bind)")
         return publish(ServerStatus.running(endpoint))
     }
@@ -218,6 +278,9 @@ class McpHttpServer(
         endpoints = emptyList()
         lanWatcher?.stop()
         lanWatcher = null
+        sweepJob?.cancel()
+        sweepJob = null
+        sessionTable.clear()
         if (PairingCoordinator.instance === pairingCoordinator) PairingCoordinator.instance = null
         pairingCoordinator?.dispose()
         pairingCoordinator = null
@@ -256,6 +319,9 @@ class McpHttpServer(
 
         /** Keep-alive connections idle longer than this are closed (SSE streams are not idle). */
         const val IDLE_TIMEOUT_SECONDS = 60
+
+        /** How often the running listener finishes idle sessions. */
+        const val SESSION_SWEEP_INTERVAL_MS = 60_000L
 
         private const val STOP_GRACE_MILLIS = 250L
         private const val STOP_TIMEOUT_MILLIS = 1_000L

@@ -602,6 +602,7 @@ class McpServerRuntime private constructor(context: Context) : PairingCoordinato
         out.println("tokenFingerprint: ${server.tokenStore.fingerprint()}")
         if (developerMode) out.println("token: ${server.tokenStore.current()}")
         out.println("activeSessions: ${snapshot.activeSessionCount}")
+        out.println("trackedSessions: ${server.trackedSessionCount}/${server.sessionLimit}")
         val clients = server.pairedClients.all()
         out.println("pairedClients: ${clients.size}")
         clients.forEach { client ->

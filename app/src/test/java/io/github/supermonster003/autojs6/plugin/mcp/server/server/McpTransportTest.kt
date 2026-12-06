@@ -34,6 +34,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,6 +60,58 @@ class McpTransportTest {
 
     private fun ApplicationTestBuilder.mount(server: Server = mcpServer("zeta_tool", "alpha_tool")) {
         application { mcpServerModule(server, policy = { policy }) }
+    }
+
+    /** Mounts with a session ceiling and an injectable clock, for the bound tests below. */
+    private fun ApplicationTestBuilder.mount(server: Server, table: SessionTable) {
+        application { mcpServerModule(server, policy = { policy }, sessionTable = table) }
+    }
+
+    @Test
+    fun theSessionCeilingClosesTheOldestSessionAndLetsTheClientInitializeAgain() = testApplication {
+        // Two sessions fit; the third pushes out the first, whose transport closes so the SDK
+        // drops it. This is the bound that keeps an abandoned `initialize` from growing the table.
+        val table = SessionTable(SessionLimits(maxSessions = 2))
+        val server = mcpServer("alpha_tool")
+        mount(server, table)
+
+        val first = post(INITIALIZE, sessionId = null)
+        val firstId = first.headers[SESSION_HEADER]!!
+        assertEquals(HttpStatusCode.Accepted, post(INITIALIZED, firstId).status)
+        val second = post(INITIALIZE, sessionId = null)
+        val secondId = second.headers[SESSION_HEADER]!!
+        assertEquals(2, table.size)
+
+        val third = post(INITIALIZE, sessionId = null)
+        assertEquals(HttpStatusCode.OK, third.status)
+        val thirdId = third.headers[SESSION_HEADER]!!
+        assertEquals("the ceiling holds", 2, table.size)
+        assertFalse("the oldest id is forgotten", table.contains(firstId))
+        assertTrue(table.contains(secondId))
+        assertTrue(table.contains(thirdId))
+
+        // The SDK dropped the evicted session: its id is answered 404 and the client initializes again.
+        assertEquals(HttpStatusCode.NotFound, post(TOOLS_LIST, firstId).status)
+        assertEquals(HttpStatusCode.Accepted, post(INITIALIZED, thirdId).status)
+        assertEquals(HttpStatusCode.OK, post(TOOLS_LIST, thirdId).status)
+    }
+
+    @Test
+    fun anIdleSessionIsReapedWhileAnActiveOneSurvives() = testApplication {
+        var now = 5_000L
+        val table = SessionTable(SessionLimits(idleTimeoutMs = 1_000L), clock = { now })
+        mount(mcpServer("alpha_tool"), table)
+
+        val idle = post(INITIALIZE, sessionId = null).headers[SESSION_HEADER]!!
+        now += 900
+        val active = post(INITIALIZE, sessionId = null).headers[SESSION_HEADER]!!
+        now += 900 // `idle` is 1_800 ms old, `active` is 900 and stays under the timeout
+        assertEquals(1, table.reap())
+
+        assertFalse(table.contains(idle))
+        assertTrue(table.contains(active))
+        assertEquals(HttpStatusCode.NotFound, post(TOOLS_LIST, idle).status)
+        assertEquals(HttpStatusCode.OK, post(TOOLS_LIST, active).status)
     }
 
     @Test

@@ -41,7 +41,7 @@ import kotlinx.io.readByteArray
  * and drops the notifications that belong to a request, so responses stream as server-sent
  * events instead.
  */
-fun Application.mcpServerModule(
+internal fun Application.mcpServerModule(
     server: Server,
     policy: () -> GatePolicy,
     tokenProvider: (() -> String?)? = null,
@@ -49,6 +49,7 @@ fun Application.mcpServerModule(
     toolGate: ToolGate? = null,
     rateLimiter: RateLimiter? = null,
     activity: IdleStopMonitor? = null,
+    sessionTable: SessionTable = SessionTable(),
     path: String = McpServerPlugin.ENDPOINT_PATH,
 ) {
     installRequestGate(policy)
@@ -61,7 +62,7 @@ fun Application.mcpServerModule(
     }
     if (pairingGate != null) installPairingGate(server, pairingGate)
     if (toolGate != null) installToolGate(toolGate)
-    mcpStreamableSse(path) { server }
+    mcpStreamableSse(path, sessionTable) { server }
 }
 
 /**
